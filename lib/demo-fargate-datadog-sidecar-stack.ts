@@ -89,7 +89,7 @@ export class DemoFargateDatadogSidecarStack extends cdk.Stack {
       protocol: elbv2.ApplicationProtocol.HTTP,
       targetType: elbv2.TargetType.IP,
       healthCheck: {
-        path: '/health',
+        path: '/',
         interval: cdk.Duration.seconds(30),
         timeout: cdk.Duration.seconds(5),
         healthyThresholdCount: 2,
@@ -118,7 +118,12 @@ export class DemoFargateDatadogSidecarStack extends cdk.Stack {
       site: 'datadoghq.com',
       imageVersion: '7-rc-full',
       env: 'demo',
-      service: 'demo-nginx',
+      service: 'demo-api',
+      dogstatsd: { // カスタムメトリクス送信に必要
+        isEnabled: true,
+        isOriginDetectionEnabled: true,
+        isSocketEnabled: true,
+      },
     });
 
     // Datadogコンストラクトを使用したタスク定義の作成
@@ -128,14 +133,14 @@ export class DemoFargateDatadogSidecarStack extends cdk.Stack {
       memoryLimitMiB: 1024,
     });
 
-    // メインアプリケーションコンテナ（nginx）の追加
-    taskDefinition.addContainer('nginx', {
-      containerName: 'nginx',
+    // メインアプリケーションコンテナ（FastAPI）の追加
+    taskDefinition.addContainer('app', {
+      containerName: 'app',
       image: ecs.ContainerImage.fromAsset('./app', {
         platform: Platform.LINUX_AMD64,
       }),
       logging: ecs.LogDrivers.awsLogs({
-        streamPrefix: 'nginx',
+        streamPrefix: 'app',
         logGroup: logGroup,
       }),
       portMappings: [

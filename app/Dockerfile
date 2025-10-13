@@ -1,10 +1,17 @@
-FROM nginx:alpine
+FROM python:3.12-slim
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/nginx.conf
+# Set working directory
+WORKDIR /app
+
+# Copy requirements and install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY app.py .
 
 # Expose port
 EXPOSE 80
 
-# Start nginx
-CMD ["nginx", "-g", "daemon off;"]
+# Start application with uvicorn
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "80"]
